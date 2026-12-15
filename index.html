@@ -196,7 +196,7 @@
 
                 <!-- 封面短册标题 -->
                 <div class="bg-washiLight/95 border border-kinpaku/70 px-7 py-5 rounded-lg shadow-paper pointer-events-auto">
-                    <p class="text-[11px] tracking-[0.35em] text-uguisu mb-2">情绪缓释 · </p>
+                    <p class="text-[11px] tracking-[0.35em] text-uguisu mb-2"> </p>
                     <h1 class="text-2xl sm:text-[26px] font-semibold tracking-[0.22em] text-kachi mb-1.5">饮品兑换券</h1>
                     <div class="w-10 h-[1px] bg-shuiro/60 mx-auto my-3"></div>
                     <p class="text-xs tracking-[0.18em] text-kachi/70 mb-5">全六枚 · 随时随地兑换</p>
@@ -223,7 +223,7 @@
             <!-- 顶部双线徽记 -->
             <div class="inline-flex items-center gap-2 text-[11px] tracking-[0.3em] text-kinpaku font-medium mb-2">
                 <span>❖</span>
-                <span>专属心意 · 液体燃料帖</span>
+                <span> 圣诞心意 </span>
                 <span>❖</span>
             </div>
 
@@ -304,7 +304,7 @@
             <div class="flex items-center justify-center gap-4 text-[11px] text-kachi/45">
                 <button type="button" onclick="reopenCover()" class="hover:text-shuiro underline underline-offset-2 cursor-pointer">重温启封</button>
                 <span>·</span>
-                <button type="button" id="reset-all-btn" class="hover:text-shuiro underline underline-offset-2 cursor-pointer">重置六枚票券</button>
+                <button type="button" id="reset-all-btn" class="hover:text-shuiro underline underline-offset-2 cursor-pointer"> </button>
             </div>
         </footer>
     </main>
@@ -360,12 +360,21 @@
                     </label>
                     <textarea id="input-note" rows="2" placeholder="写下当时的情绪、店铺或几句随想……"
                         class="w-full px-3.5 py-2 bg-washiLight border border-washiBorder rounded-lg text-sm text-kachi focus:outline-none focus:border-shuiro resize-none"></textarea>
-                    <div class="flex flex-wrap gap-1.5 mt-2">
-                        <button type="button" onclick="appendNoteTag('快乐冒泡时刻')" class="text-[11px] px-2 py-0.5 rounded-full bg-shuiro/10 text-shuiro hover:bg-shuiro/20 transition cursor-pointer">+ 快乐冒泡</button>
-                        <button type="button" onclick="appendNoteTag('焦虑退散补给')" class="text-[11px] px-2 py-0.5 rounded-full bg-kachi/10 text-kachi hover:bg-kachi/20 transition cursor-pointer">+ 焦虑退散</button>
-                        <button type="button" onclick="appendNoteTag('液体燃料续命')" class="text-[11px] px-2 py-0.5 rounded-full bg-uguisu/15 text-uguisu hover:bg-uguisu/25 transition cursor-pointer">+ 液体燃料</button>
-                    </div>
-                </div>
+ <!-- 快捷添加 tag 的按钮 -->
+<div class="flex flex-wrap gap-1.5 mt-2" id="tagPresets">
+  <button type="button" data-tag="快乐时刻" onclick="toggleNoteTag('快乐时刻')"
+    class="tag-preset text-[11px] px-2 py-0.5 rounded-full bg-shuiro/10 text-shuiro hover:bg-shuiro/20 transition cursor-pointer">
+    + 快乐
+  </button>
+  <button type="button" data-tag="焦虑退散" onclick="toggleNoteTag('焦虑退散')"
+    class="tag-preset text-[11px] px-2 py-0.5 rounded-full bg-kachi/10 text-kachi hover:bg-kachi/20 transition cursor-pointer">
+    + 焦虑退散
+  </button>
+  <button type="button" data-tag="单纯想来一杯" onclick="toggleNoteTag('单纯想来一杯')"
+    class="tag-preset text-[11px] px-2 py-0.5 rounded-full bg-uguisu/15 text-uguisu hover:bg-uguisu/25 transition cursor-pointer">
+    + 单纯想来一杯
+  </button>
+</div>
 
                 <div class="pt-2 flex gap-2.5">
                     <button type="button" onclick="closeRedeemModal()" class="flex-1 py-2.5 rounded-lg border border-washiBorder text-xs text-kachi/70 tracking-widest hover:bg-washiDark/40 transition cursor-pointer">
@@ -432,12 +441,12 @@
         const STORAGE_KEY = 'wafu_drink_vouchers_text_only_v1';
 
         const DEFAULT_TICKETS = [
-            { id: 1, kanji: '壱', code: 'NO.001', subtitle: '初遇之杯 · 任意饮品', used: false, drink: '', note: '', date: '' },
-            { id: 2, kanji: '弐', code: 'NO.002', subtitle: '情绪缓释 · 任意饮品', used: false, drink: '', note: '', date: '' },
-            { id: 3, kanji: '参', code: 'NO.003', subtitle: '液体燃料 · 任意饮品', used: false, drink: '', note: '', date: '' },
-            { id: 4, kanji: '肆', code: 'NO.004', subtitle: '前行补给 · 任意饮品', used: false, drink: '', note: '', date: '' },
-            { id: 5, kanji: '伍', code: 'NO.005', subtitle: '任意场景 · 任意饮品', used: false, drink: '', note: '', date: '' },
-            { id: 6, kanji: '陆', code: 'NO.006', subtitle: '压轴甘露 · 任意饮品', used: false, drink: '', note: '', date: '' }
+            { id: 1, kanji: '壱', code: 'NO.001', subtitle: '任意饮品', used: false, drink: '', note: '', date: '' },
+            { id: 2, kanji: '弐', code: 'NO.002', subtitle: '任意饮品', used: false, drink: '', note: '', date: '' },
+            { id: 3, kanji: '参', code: 'NO.003', subtitle: '任意饮品', used: false, drink: '', note: '', date: '' },
+            { id: 4, kanji: '肆', code: 'NO.004', subtitle: '任意饮品', used: false, drink: '', note: '', date: '' },
+            { id: 5, kanji: '伍', code: 'NO.005', subtitle: '任意饮品', used: false, drink: '', note: '', date: '' },
+            { id: 6, kanji: '陆', code: 'NO.006', subtitle: '任意饮品', used: false, drink: '', note: '', date: '' }
         ];
 
         let tickets = [];
@@ -535,7 +544,7 @@
                     </div>
                 ` : `
                     <p class="mt-1.5 text-[11px] text-kachi/60 leading-relaxed">
-                        任意店铺 · 任意场景 · 事后算账兑换
+                        任意店铺 · 任意场景 · 欢迎兑换
                     </p>
                 `;
 
@@ -775,26 +784,7 @@
             }
         });
 
-        // 重置六枚票券（无原生 confirm 弹窗，连续点击两次确认重置）
-        let resetConfirmArmed = false;
-        let resetArmTimer = null;
-        document.getElementById('reset-all-btn').addEventListener('click', function() {
-            if (!resetConfirmArmed) {
-                resetConfirmArmed = true;
-                showToast('再次点击「重置六枚票券」即可清空记录');
-                clearTimeout(resetArmTimer);
-                resetArmTimer = setTimeout(() => {
-                    resetConfirmArmed = false;
-                }, 3000);
-                return;
-            }
-            resetConfirmArmed = false;
-            clearTimeout(resetArmTimer);
-            tickets = DEFAULT_TICKETS.map(item => ({ ...item }));
-            saveTickets();
-            renderTickets();
-            showToast('六枚饮品兑换券已全部重置');
-        });
+
 
         ['redeem-modal', 'summary-modal'].forEach(id => {
             document.getElementById(id).addEventListener('click', function(e) {
