@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>饮品兑换券 · 液体燃料补给帖</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入和风衬线字体 Noto Serif SC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Noto Serif SC"', 'Songti SC', 'SimSun', 'serif'],
+                    },
+                    colors: {
+                        washi: '#F6F1E7',
+                        washiLight: '#FBF8F3',
+                        washiDark: '#EAE1D0',
+                        washiBorder: '#D5C7AE',
+                        kachi: '#1E252B',
+                        shuiro: '#C53D2F',
+                        uguisu: '#5F6F52',
+                        kinpaku: '#B69454',
+                    },
+                    boxShadow: {
+                        'paper': '0 14px 34px -10px rgba(30, 37, 43, 0.14), 0 4px 12px -4px rgba(182, 148, 84, 0.18)',
+                        'stamp': 'inset 0 0 0 1.5px rgba(197, 61, 47, 0.75), 0 2px 6px rgba(197, 61, 47, 0.15)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: "Noto Serif SC", "Songti SC", serif;
+            background-color: #EFE8DA;
+            color: #1E252B;
+            overflow-x: hidden;
+        }
+
+        .washi-texture {
+            background-color: #F6F1E7;
+            background-image:
+                radial-gradient(rgba(30, 37, 43, 0.035) 1px, transparent 0),
+                radial-gradient(rgba(182, 148, 84, 0.055) 1px, transparent 0),
+                linear-gradient(180deg, rgba(251, 248, 243, 0.75) 0%, rgba(234, 225, 208, 0.45) 100%);
+            background-size: 24px 24px, 37px 37px, 100% 100%;
+            background-position: 0 0, 13px 19px, 0 0;
+        }
+
+        .pattern-seigaiha {
+            background-image:
+                radial-gradient(circle at 50% 100%, transparent 10px, rgba(182, 148, 84, 0.09) 10.5px, rgba(182, 148, 84, 0.09) 11.5px, transparent 12px),
+                radial-gradient(circle at 50% 100%, transparent 16px, rgba(182, 148, 84, 0.07) 16.5px, rgba(182, 148, 84, 0.07) 17.5px, transparent 18px),
+                radial-gradient(circle at 50% 100%, transparent 22px, rgba(182, 148, 84, 0.05) 22.5px, rgba(182, 148, 84, 0.05) 23.5px, transparent 24px);
+            background-size: 48px 24px;
+        }
+
+        .tategaki {
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+        }
+
+        .cover-leaf-left,
+        .cover-leaf-right {
+            transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.85s ease;
+        }
+        .opened .cover-leaf-left {
+            transform: translateX(-100%) rotate(-1.5deg);
+            opacity: 0;
+        }
+        .opened .cover-leaf-right {
+            transform: translateX(100%) rotate(1.5deg);
+            opacity: 0;
+        }
+
+        .ticket-notch-left,
+        .ticket-notch-right {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            border-radius: 9999px;
+            background-color: #EFE8DA;
+            border: 1px solid #D5C7AE;
+            z-index: 10;
+        }
+        .ticket-notch-left { left: -9px; }
+        .ticket-notch-right { right: -9px; }
+
+        @keyframes stampIn {
+            0% {
+                opacity: 0;
+                transform: scale(2.2) rotate(-24deg);
+            }
+            70% {
+                opacity: 0.95;
+                transform: scale(0.92) rotate(-11deg);
+            }
+            100% {
+                opacity: 0.88;
+                transform: scale(1) rotate(-14deg);
+            }
+        }
+        .hanko-stamp {
+            animation: stampIn 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.2) forwards;
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-up {
+            animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 selection:bg-shuiro/15 selection:text-shuiro">
+
+    <!-- ==========================================
+         封面启封层（显示时主内容完全隐藏）
+    =========================================== -->
+    <div id="envelope-cover" class="fixed inset-0 z-50 flex items-center justify-center bg-[#EFE8DA] p-4">
+        <div class="relative w-full max-w-[430px] aspect-[3/4.4] max-h-[88vh] flex rounded-xl overflow-hidden shadow-2xl border border-kinpaku/60">
+            <div class="cover-leaf-left w-1/2 h-full washi-texture pattern-seigaiha border-r border-kinpaku/40 flex flex-col justify-between p-4 relative">
+                <div class="text-[10px] tracking-[0.35em] text-kachi/50 tategaki self-start">令和 · 甘露帖</div>
+                <div class="w-full h-[1px] bg-gradient-to-r from-transparent via-kinpaku/60 to-kinpaku"></div>
+                <div class="text-[10px] tracking-[0.25em] text-uguisu/80">参上 · 谨呈</div>
+            </div>
+
+            <div class="cover-leaf-right w-1/2 h-full washi-texture pattern-seigaiha border-l border-kinpaku/40 flex flex-col justify-between p-4 items-end relative">
+                <div class="text-[10px] tracking-[0.25em] text-shuiro/80">液体燃料 · 陆枚</div>
+                <div class="w-full h-[1px] bg-gradient-to-l from-transparent via-kinpaku/60 to-kinpaku"></div>
+                <div class="text-[10px] tracking-[0.35em] text-kachi/50 tategaki">赏味至二〇二七</div>
+            </div>
+
+            <div id="cover-center-seal" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
+                <svg class="w-44 h-28 mb-2 drop-shadow-xs" viewBox="0 0 220 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M0 62 Q 45 62 78 70" stroke="#C53D2F" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M0 68 Q 45 68 78 74" stroke="#B69454" stroke-width="1.4" stroke-linecap="round"/>
+                    <path d="M220 62 Q 175 62 142 70" stroke="#C53D2F" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M220 68 Q 175 68 142 74" stroke="#B69454" stroke-width="1.4" stroke-linecap="round"/>
+                    <path d="M96 92 C 92 112, 82 124, 74 134" stroke="#C53D2F" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M104 94 C 103 114, 98 126, 94 137" stroke="#B69454" stroke-width="1.3" stroke-linecap="round"/>
+                    <path d="M124 92 C 128 112, 138 124, 146 134" stroke="#C53D2F" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M116 94 C 117 114, 122 126, 126 137" stroke="#B69454" stroke-width="1.3" stroke-linecap="round"/>
+                    <circle cx="110" cy="70" r="22" stroke="#C53D2F" stroke-width="2.4" fill="#FBF8F3"/>
+                    <circle cx="110" cy="70" r="16" stroke="#B69454" stroke-width="1.4" fill="none"/>
+                    <circle cx="110" cy="48" r="6.5" stroke="#C53D2F" stroke-width="1.8" fill="#FBF8F3"/>
+                    <circle cx="131" cy="63" r="6.5" stroke="#C53D2F" stroke-width="1.8" fill="#FBF8F3"/>
+                    <circle cx="123" cy="88" r="6.5" stroke="#C53D2F" stroke-width="1.8" fill="#FBF8F3"/>
+                    <circle cx="97" cy="88" r="6.5" stroke="#C53D2F" stroke-width="1.8" fill="#FBF8F3"/>
+                    <circle cx="89" cy="63" r="6.5" stroke="#C53D2F" stroke-width="1.8" fill="#FBF8F3"/>
+                    <circle cx="110" cy="70" r="4" fill="#C53D2F"/>
+                </svg>
+
+                <div class="bg-washiLight/95 border border-kinpaku/70 px-7 py-5 rounded-lg shadow-paper pointer-events-auto">
+                    <h1 class="text-2xl sm:text-[26px] font-semibold tracking-[0.22em] text-kachi mb-1.5">饮品兑换券</h1>
+                    <div class="w-10 h-[1px] bg-shuiro/60 mx-auto my-3"></div>
+                    <p class="text-xs tracking-[0.18em] text-kachi/70 mb-5">全六枚 · 随时随地兑换</p>
+
+                    <button id="open-envelope-btn" type="button" class="group relative inline-flex items-center justify-center px-7 py-2.5 bg-shuiro text-washiLight text-sm tracking-[0.28em] rounded-md shadow-md hover:bg-shuiro/90 active:scale-95 transition-all duration-200 cursor-pointer">
+                        <span>启封查收</span>
+                        <span class="ml-2 text-xs opacity-80 group-hover:translate-x-0.5 transition-transform">→</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         主请柬 / 兑换券正文容器
+    =========================================== -->
+    <main id="main-invitation" class="hidden w-full max-w-[440px] washi-texture rounded-2xl shadow-paper border border-washiBorder overflow-hidden relative">
+        <div class="h-2.5 w-full bg-gradient-to-r from-kachi via-shuiro to-kinpaku opacity-90"></div>
+
+        <header class="pt-7 pb-5 px-6 text-center relative pattern-seigaiha border-b border-kinpaku/35">
+            <div class="inline-flex items-center gap-2 text-[11px] tracking-[0.3em] text-kinpaku font-medium mb-2">
+                <span>❖</span>
+                <span> 圣诞心意 </span>
+                <span>❖</span>
+            </div>
+
+            <h2 class="text-2xl sm:text-[26px] font-semibold tracking-[0.2em] text-kachi">
+                饮品兑换券
+            </h2>
+            <p class="text-xs tracking-[0.25em] text-kachi/60 mt-1.5">
+                共陆枚
+            </p>
+
+            <div class="mt-5 flex items-center justify-between bg-washiLight/85 border border-washiBorder rounded-lg px-3.5 py-2.5">
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="inline-block w-2 h-2 rounded-full bg-shuiro"></span>
+                    <span class="text-kachi/70">尚余可用：</span>
+                    <span id="remaining-count" class="font-bold text-sm text-shuiro">6</span>
+                    <span class="text-kachi/70">/ 6 枚</span>
+                </div>
+
+                <button id="open-summary-btn" type="button" onclick="openSummaryModal()" class="px-3 py-1.5 rounded-md bg-kachi text-washiLight text-xs tracking-[0.16em] hover:bg-kachi/90 active:scale-95 transition flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-3.5 h-3.5 text-kinpaku" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <span>兑换记录</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 核心设定与缘起文案区 -->
+        <section class="px-6 py-6 bg-washiLight/55 border-b border-kinpaku/35">
+            <div class="border border-kinpaku/45 rounded-xl p-5 bg-washiLight/90 relative">
+                <span class="absolute top-2 left-2 w-2.5 h-2.5 border-t border-l border-shuiro/60"></span>
+                <span class="absolute top-2 right-2 w-2.5 h-2.5 border-t border-r border-shuiro/60"></span>
+                <span class="absolute bottom-2 left-2 w-2.5 h-2.5 border-b border-l border-shuiro/60"></span>
+                <span class="absolute bottom-2 right-2 w-2.5 h-2.5 border-b border-r border-shuiro/60"></span>
+
+                <div class="text-center mb-3.5">
+                    <span class="text-xs tracking-[0.3em] text-uguisu font-medium">— 兑换缘起 —</span>
+                </div>
+
+                <p class="text-[14.5px] leading-[2.05] text-kachi tracking-[0.05em] text-justify">
+                    如果您存在<span class="text-shuiro font-medium">快乐、焦虑、</span>等单一情绪涌上心头，为了不被吞没，选择增加<span class="text-uguisu font-semibold">液体燃料</span>，以继续前进的时候——
+                </p>
+                <p class="mt-3 text-[14.5px] leading-[2.05] text-kachi font-medium tracking-[0.05em] text-justify">
+                    可在<span class="underline decoration-kinpaku decoration-wavy underline-offset-4">任意店铺、任意场景</span>下，以<span class="text-shuiro">事后算账</span>的形式兑换该券。
+                </p>
+
+                <div class="mt-4 pt-3.5 border-t border-dashed border-kinpaku/45 space-y-2 text-xs leading-[1.85] text-kachi/80">
+                    <div class="flex items-start gap-2">
+                        <span class="shrink-0 px-1.5 py-0.5 rounded bg-shuiro/10 text-shuiro font-medium text-[11px]">赏味期</span>
+                        <span>最佳赏味期至 <strong class="text-kachi font-semibold">2027年12月31日</strong>，逾期该券作废并以一张 <strong class="text-shuiro font-semibold">¥1</strong> 的价格返还现金，还请尽快使用。</span>
+                    </div>
+                    <div class="flex items-start gap-2">
+                        <span class="shrink-0 px-1.5 py-0.5 rounded bg-uguisu/15 text-uguisu font-medium text-[11px]">延期</span>
+                        <span>延期申请请在到期前<strong class="text-kachi font-semibold">五个工作日</strong>发出，可酌情处理。</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 陆枚兑换券列表区 -->
+        <section class="px-5 py-6 space-y-4">
+            <div class="flex items-center justify-between px-1">
+                <h3 class="text-xs tracking-[0.25em] text-kachi/70 font-medium">礼券名册 · 全六枚</h3>
+                <span class="text-[11px] text-kachi/45">点击「使用此券」落印核销</span>
+            </div>
+
+            <div id="tickets-container" class="space-y-3.5"></div>
+        </section>
+
+        <!-- 延期申请区（原截止日期固定为 2027年12月31日，无需自选） -->
+        <section class="px-5 pb-6">
+            <div class="border border-kinpaku/50 rounded-xl bg-washiLight/85 p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-xs tracking-[0.22em] text-kachi font-semibold">延期申请</h3>
+                        <p class="text-[11px] text-kachi/55 mt-0.5">原截止日期：2027年12月31日 · 写完即弹出可复制</p>
+                    </div>
+                    <button type="button" id="toggle-extension-btn" class="px-3 py-1.5 rounded-md border border-washiBorder bg-washiLight text-xs text-kachi hover:border-shuiro hover:text-shuiro transition cursor-pointer">
+                        填写申请
+                    </button>
+                </div>
+
+                <form id="extension-form" class="hidden mt-4 pt-3.5 border-t border-dashed border-kinpaku/40 space-y-3 text-xs">
+                    <div class="px-3 py-2 rounded-lg bg-washiDark/45 border border-washiBorder/70 flex items-center justify-between text-[11px]">
+                        <span class="text-kachi/65">原定赏味截止日</span>
+                        <span class="font-semibold text-kachi">2027年12月31日</span>
+                    </div>
+
+                    <div>
+                        <label for="ext-target-date" class="block text-[11px] text-kachi/70 mb-1">申请延至日期 <span class="text-shuiro">*</span></label>
+                        <input type="date" id="ext-target-date" min="2028-01-01" required
+                            class="w-full px-3 py-2 bg-washiLight border border-washiBorder rounded-lg text-xs text-kachi focus:outline-none focus:border-shuiro">
+                    </div>
+
+                    <div>
+                        <label for="ext-reason" class="block text-[11px] text-kachi/70 mb-1">延期理由 <span class="text-shuiro">*</span></label>
+                        <textarea id="ext-reason" rows="2" required placeholder="写明需要延期的原因与新安排……"
+                            class="w-full px-3 py-2 bg-washiLight border border-washiBorder rounded-lg text-xs text-kachi focus:outline-none focus:border-shuiro resize-none"></textarea>
+                    </div>
+
+                    <div class="flex justify-end gap-2">
+                        <button type="button" id="cancel-extension-btn" class="px-3 py-1.5 rounded-lg border border-washiBorder text-kachi/65 hover:bg-washiDark/40 cursor-pointer">
+                            取消
+                        </button>
+                        <button type="submit" class="px-4 py-1.5 rounded-lg bg-uguisu text-washiLight font-medium tracking-wider hover:opacity-95 cursor-pointer">
+                            提交延期申请
+                        </button>
+                    </div>
+                </form>
+
+                <div id="extension-list" class="mt-3 space-y-2 text-xs"></div>
+            </div>
+        </section>
+
+        <!-- 底部落款 -->
+        <footer class="px-6 py-5 bg-washiDark/45 border-t border-washiBorder text-center space-y-2.5">
+            <div class="flex items-center justify-center gap-4 text-[11px] text-kachi/45">
+                <button type="button" onclick="reopenCover()" class="hover:text-shuiro underline underline-offset-2 cursor-pointer">重温启封</button>
+            </div>
+        </footer>
+    </main>
+
+    <!-- ==========================================
+         弹窗一：单张票券核销表单
+    =========================================== -->
+    <div id="redeem-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-kachi/55 backdrop-blur-xs p-4">
+        <div class="w-full max-w-[390px] washi-texture border border-kinpaku rounded-2xl shadow-2xl p-6 animate-fade-up">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-kinpaku/35">
+                <div class="flex items-center gap-2.5">
+                    <span id="modal-ticket-kanji" class="w-8 h-8 rounded-full bg-shuiro text-washiLight flex items-center justify-center text-sm font-bold">壱</span>
+                    <div>
+                        <h3 class="text-base font-semibold text-kachi tracking-wider">兑换券核销</h3>
+                        <p class="text-[11px] text-kachi/55">写完后弹出带金额的凭条可复制，记录页仅留文字</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeRedeemModal()" class="p-1.5 text-kachi/50 hover:text-shuiro rounded-full cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="redeem-form" class="space-y-4">
+                <input type="hidden" id="modal-ticket-index">
+
+                <div>
+                    <label for="input-price" class="block text-xs font-medium text-kachi tracking-wider mb-1.5">
+                        饮品金额 (¥) <span class="text-shuiro">*</span>
+                    </label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-kachi/60">¥</span>
+                        <input type="number" step="0.01" min="0" id="input-price" required placeholder="请输入金额"
+                            class="w-full pl-8 pr-3.5 py-2.5 bg-washiLight border border-washiBorder rounded-lg text-sm text-kachi focus:outline-none focus:border-shuiro">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="input-drink" class="block text-xs font-medium text-kachi tracking-wider mb-1.5">
+                        饮品 / 店铺 <span class="text-kachi/40 font-normal">(选填)</span>
+                    </label>
+                    <input type="text" id="input-drink" placeholder="例如：冰美式 / 桂花乌龙拿铁"
+                        class="w-full px-3.5 py-2.5 bg-washiLight border border-washiBorder rounded-lg text-sm text-kachi focus:outline-none focus:border-shuiro">
+                </div>
+
+                <div>
+                    <label for="input-note" class="block text-xs font-medium text-kachi tracking-wider mb-1.5">
+                        情绪与场景文字 <span class="text-gray-400 font-normal">（快乐焦虑或是单纯想来一杯？）</span>
+                    </label>
+                    <textarea id="input-note" rows="2" placeholder="写下当时的情绪、店铺或几句随想……"
+                        class="w-full px-3.5 py-2 bg-washiLight border border-washiBorder rounded-lg text-sm text-kachi focus:outline-none focus:border-shuiro resize-none"></textarea>
+                </div>
+
+                <div class="pt-2 flex gap-2.5">
+                    <button type="button" onclick="closeRedeemModal()" class="flex-1 py-2.5 rounded-lg border border-washiBorder text-xs text-kachi/70 tracking-widest hover:bg-washiDark/40 transition cursor-pointer">
+                        暂不兑换
+                    </button>
+                    <button type="submit" class="w-3/5 py-2.5 rounded-lg bg-shuiro text-washiLight text-xs font-semibold tracking-[0.22em] shadow-md hover:bg-shuiro/90 active:scale-98 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <span>盖章核销</span>
+                        <span class="text-[10px] border border-washiLight/60 px-1 rounded-xs">済</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         弹窗二：兑换记录（界面只展示文字心意，不展示任何金额）
+    =========================================== -->
+    <div id="summary-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-kachi/55 backdrop-blur-xs p-4">
+        <div class="w-full max-w-[410px] max-h-[84vh] flex flex-col washi-texture border border-kinpaku rounded-2xl shadow-2xl overflow-hidden animate-fade-up">
+            <div class="px-6 py-4 bg-kachi text-washiLight flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="text-base font-semibold tracking-[0.2em] text-kinpaku">兑换记录</h3>
+                    <p class="text-[11px] text-washiLight/70 mt-0.5">仅留存文字心意，不展示金额数字</p>
+                </div>
+                <button type="button" onclick="closeSummaryModal()" class="p-1.5 text-washiLight/70 hover:text-white rounded-full cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="summary-content" class="p-5 overflow-y-auto space-y-4 text-xs flex-1"></div>
+
+            <div class="p-4 bg-washiLight border-t border-kinpaku/35 shrink-0 space-y-2">
+                <div id="copy-feedback" class="hidden text-center text-[11px] text-uguisu font-medium">
+                    ✓ 已复制到剪贴板
+                </div>
+                <div class="flex gap-2.5">
+                    <button type="button" id="copy-records-btn" class="flex-1 py-2.5 rounded-lg bg-kachi text-washiLight text-xs tracking-widest hover:bg-kachi/90 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <span>复制全部凭条（含金额）</span>
+                    </button>
+                    <button type="button" onclick="closeSummaryModal()" class="px-4 py-2.5 rounded-lg border border-washiBorder text-xs text-kachi/75 tracking-wider hover:bg-washiDark/40 cursor-pointer">
+                        关闭
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         弹窗三：写完就蹦出来的“即时凭条与复制卡片”
+    =========================================== -->
+    <div id="instant-pop-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-kachi/55 backdrop-blur-xs p-4">
+        <div class="w-full max-w-[380px] washi-texture border border-kinpaku rounded-2xl shadow-2xl p-5 animate-fade-up space-y-4">
+            <div class="flex items-center justify-between border-b border-kinpaku/35 pb-2.5">
+                <h3 id="instant-pop-title" class="text-sm font-semibold tracking-[0.18em] text-kachi">已生成凭条</h3>
+                <button type="button" onclick="closeInstantPop()" class="p-1 text-kachi/50 hover:text-shuiro cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <pre id="instant-pop-text" class="whitespace-pre-wrap break-words text-xs leading-relaxed bg-washiLight border border-washiBorder rounded-xl p-3.5 text-kachi font-sans"></pre>
+
+            <div class="flex gap-2.5">
+                <button type="button" id="instant-copy-btn" class="flex-1 py-2.5 rounded-lg bg-shuiro text-washiLight text-xs font-semibold tracking-[0.2em] hover:bg-shuiro/90 transition cursor-pointer">
+                    一键复制内容
+                </button>
+                <button type="button" onclick="closeInstantPop()" class="px-4 py-2.5 rounded-lg border border-washiBorder text-xs text-kachi/75 hover:bg-washiDark/40 cursor-pointer">
+                    知道了
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 轻量提示 Toast -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2.5 rounded-full bg-kachi text-washiLight text-xs tracking-widest shadow-lg border border-kinpaku/50">
+        <span id="toast-msg"></span>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'wafu_drink_vouchers_v2';
+        const EXT_STORAGE_KEY = 'wafu_drink_vouchers_extensions_v2';
+        const ORIGINAL_EXPIRY_TEXT = '2027年12月31日';
+
+        const DEFAULT_TICKETS = [
+            { id: 1, kanji: '壱', code: 'NO.001', subtitle: '任意饮品', used: false, price: '', drink: '', note: '', date: '' },
+            { id: 2, kanji: '弐', code: 'NO.002', subtitle: '任意饮品', used: false, price: '', drink: '', note: '', date: '' },
+            { id: 3, kanji: '参', code: 'NO.003', subtitle: '任意饮品', used: false, price: '', drink: '', note: '', date: '' },
+            { id: 4, kanji: '肆', code: 'NO.004', subtitle: '任意饮品', used: false, price: '', drink: '', note: '', date: '' },
+            { id: 5, kanji: '伍', code: 'NO.005', subtitle: '任意饮品', used: false, price: '', drink: '', note: '', date: '' },
+            { id: 6, kanji: '陆', code: 'NO.006', subtitle: '任意饮品', used: false, price: '', drink: '', note: '', date: '' }
+        ];
+
+        let tickets = [];
+        let extensions = [];
+        let currentInstantText = '';
+
+        function initTickets() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('wafu_drink_vouchers_text_only_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length === 6) {
+                        tickets = parsed.map((item, i) => ({
+                            ...DEFAULT_TICKETS[i],
+                            ...item
+                        }));
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('读取本地票券记录失败：', err);
+            }
+            tickets = DEFAULT_TICKETS.map(item => ({ ...item }));
+        }
+
+        function saveTickets() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+            } catch (err) {
+                console.warn('保存票券记录失败：', err);
+            }
+        }
+
+        function initExtensions() {
+            try {
+                const raw = localStorage.getItem(EXT_STORAGE_KEY) || localStorage.getItem('wafu_drink_vouchers_extensions_v1');
+                extensions = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(extensions)) extensions = [];
+            } catch (err) {
+                extensions = [];
+            }
+        }
+
+        function saveExtensions() {
+            try {
+                localStorage.setItem(EXT_STORAGE_KEY, JSON.stringify(extensions));
+            } catch (err) {
+                console.warn('保存延期申请失败：', err);
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-msg');
+            msgEl.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2200);
+        }
+
+        async function copyText(text, successMsg = '已复制到剪贴板') {
+            if (!text) return;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                    showToast(successMsg);
+                    return;
+                }
+            } catch (_) {}
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showToast('复制失败，请手动长按选择复制');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        function openInstantPop(title, text) {
+            currentInstantText = text;
+            document.getElementById('instant-pop-title').textContent = title;
+            document.getElementById('instant-pop-text').textContent = text;
+            const modal = document.getElementById('instant-pop-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeInstantPop() {
+            const modal = document.getElementById('instant-pop-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('instant-copy-btn').addEventListener('click', () => {
+            copyText(currentInstantText, '已复制凭条内容');
+        });
+
+        // 复制单张兑换券文本（包含金额，供事后算账发送）
+        function formatTicketCopyText(t) {
+            const lines = [`【饮品兑换券 · 第${t.kanji}枚 (${t.code})】`];
+            if (t.price !== '' && t.price !== undefined && t.price !== null) {
+                lines.push(`饮品金额：¥${Number(t.price).toFixed(2)}`);
+            }
+            if (t.drink) lines.push(`饮品 / 店铺：${t.drink}`);
+            if (t.note) lines.push(`情绪与场景：${t.note}`);
+            if (!t.drink && !t.note) lines.push('情绪与场景：已落印留白');
+            if (t.date) lines.push(`核销时间：${t.date}`);
+            return lines.join('\n');
+        }
+
+        function copyTicketByIndex(index) {
+            const t = tickets[index];
+            if (!t || !t.used) return;
+            copyText(formatTicketCopyText(t), `已复制第「${t.kanji}」枚兑换凭条`);
+        }
+
+        // 复制单条延期申请文本（原截止日期固定为 2027年12月31日）
+        function formatExtensionCopyText(item) {
+            return [
+                '【饮品兑换券 · 延期申请】',
+                `原截止日期：${ORIGINAL_EXPIRY_TEXT}`,
+                `申请延至：${item.targetDate}`,
+                `延期理由：${item.reason}`,
+                `申请日期：${item.createdAt}`
+            ].join('\n');
+        }
+
+        function copyExtensionById(id) {
+            const item = extensions.find(x => x.id === id);
+            if (!item) return;
+            copyText(formatExtensionCopyText(item), '已复制延期申请内容');
+        }
+
+        // 封面启封与重温
+        document.getElementById('open-envelope-btn').addEventListener('click', function() {
+            const cover = document.getElementById('envelope-cover');
+            const centerSeal = document.getElementById('cover-center-seal');
+            const mainEl = document.getElementById('main-invitation');
+
+            centerSeal.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+            cover.classList.add('opened');
+
+            setTimeout(() => {
+                cover.classList.add('hidden');
+                mainEl.classList.remove('hidden');
+                mainEl.classList.add('animate-fade-up');
+            }, 900);
+        });
+
+        function reopenCover() {
+            const cover = document.getElementById('envelope-cover');
+            const centerSeal = document.getElementById('cover-center-seal');
+            const mainEl = document.getElementById('main-invitation');
+
+            mainEl.classList.add('hidden');
+            mainEl.classList.remove('animate-fade-up');
+            cover.classList.remove('hidden');
+            void cover.offsetWidth;
+            cover.classList.remove('opened');
+            centerSeal.classList.remove('opacity-0');
+        }
+
+        // 渲染 6 张兑换券（卡片界面不展示金额，但可点击复制含金额的凭条）
+        function renderTickets() {
+            const container = document.getElementById('tickets-container');
+            const remainingEl = document.getElementById('remaining-count');
+            container.innerHTML = '';
+
+            const unusedCount = tickets.filter(t => !t.used).length;
+            remainingEl.textContent = unusedCount;
+
+            tickets.forEach((ticket, index) => {
+                const card = document.createElement('div');
+                card.className = `relative rounded-xl border transition-all duration-300 overflow-visible ${
+                    ticket.used
+                        ? 'bg-washiDark/55 border-washiBorder/80 opacity-95'
+                        : 'bg-washiLight border-kinpaku/55 shadow-xs hover:shadow-paper hover:-translate-y-0.5'
+                }`;
+
+                const textRecordHtml = ticket.used ? `
+                    <div class="mt-2.5 pt-2 border-t border-dashed border-kinpaku/40 text-[11px] text-kachi/75 space-y-0.5 pr-14">
+                        ${ticket.drink ? `<div class="font-medium text-kachi truncate">饮品：${escapeHtml(ticket.drink)}</div>` : ''}
+                        ${ticket.note ? `<div class="text-kachi/65 break-words">文字：${escapeHtml(ticket.note)}</div>` : (!ticket.drink ? `<div class="text-kachi/45 italic">已落印留白</div>` : '')}
+                        <div class="text-[10px] text-kachi/45">核销时间：${escapeHtml(ticket.date)}</div>
+                        <div class="pt-1 flex items-center gap-3">
+                            <button type="button" onclick="copyTicketByIndex(${index})" class="text-[11px] text-uguisu font-medium hover:underline cursor-pointer z-20">
+                                复制凭条
+                            </button>
+                            <button type="button" onclick="undoRedeem(${index})" class="text-[10px] text-kachi/45 hover:text-shuiro underline underline-offset-2 cursor-pointer z-20">
+                                撤回
+                            </button>
+                        </div>
+                    </div>
+                ` : `
+                    <p class="mt-1.5 text-[11px] text-kachi/60 leading-relaxed">
+                        任意店铺 · 任意场景 · 欢迎兑换
+                    </p>
+                `;
+
+                card.innerHTML = `
+                    <div class="ticket-notch-left"></div>
+                    <div class="ticket-notch-right"></div>
+
+                    <div class="flex items-stretch min-h-[112px]">
+                        <div class="w-20 shrink-0 bg-washiDark/50 border-r border-dashed border-kinpaku/50 flex flex-col items-center justify-center p-2 pattern-seigaiha">
+                            <span class="text-[10px] tracking-widest text-kachi/50 mb-1">${ticket.code}</span>
+                            <div class="w-10 h-10 rounded-full border border-kinpaku/65 bg-washiLight flex items-center justify-center">
+                                <span class="text-lg font-semibold ${ticket.used ? 'text-kachi/45' : 'text-kachi'}">${ticket.kanji}</span>
+                            </div>
+                            <span class="text-[9px] tracking-[0.18em] text-uguisu mt-1.5">至2027年末</span>
+                        </div>
+
+                        <div class="flex-1 p-3.5 sm:p-4 flex flex-col justify-between relative">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[10px] px-1.5 py-0.2 bg-kinpaku/15 text-kinpaku rounded font-medium">液体燃料</span>
+                                        <span class="text-[10px] text-kachi/45">${ticket.subtitle}</span>
+                                    </div>
+                                    <h4 class="text-[15px] font-semibold text-kachi tracking-wider mt-1">
+                                        饮品兑换券 · 第${ticket.kanji}枚
+                                    </h4>
+                                </div>
+
+                                ${!ticket.used ? `
+                                    <button type="button" onclick="openRedeemModal(${index})" class="shrink-0 px-3 py-1.5 rounded-md bg-kachi hover:bg-shuiro text-washiLight text-xs tracking-widest transition active:scale-95 cursor-pointer">
+                                        使用此券
+                                    </button>
+                                ` : ''}
+                            </div>
+
+                            ${textRecordHtml}
+
+                            ${ticket.used ? `
+                                <div class="hanko-stamp pointer-events-none absolute right-3.5 bottom-2.5 w-14 h-14 rounded-full border-2 border-shuiro flex flex-col items-center justify-center text-shuiro bg-shuiro/5 select-none">
+                                    <div class="w-11 h-11 rounded-full border border-shuiro/60 flex flex-col items-center justify-center">
+                                        <span class="text-base font-bold leading-none">済</span>
+                                        <span class="text-[7.5px] tracking-widest mt-0.5 font-semibold">已核销</span>
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        // 延期申请表单与列表
+        const extForm = document.getElementById('extension-form');
+        document.getElementById('toggle-extension-btn').addEventListener('click', () => {
+            extForm.classList.toggle('hidden');
+        });
+        document.getElementById('cancel-extension-btn').addEventListener('click', () => {
+            extForm.reset();
+            extForm.classList.add('hidden');
+        });
+
+        extForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const targetDate = document.getElementById('ext-target-date').value;
+            const reason = document.getElementById('ext-reason').value.trim();
+            if (!targetDate || !reason) return;
+
+            const newItem = {
+                id: String(Date.now()),
+                targetDate,
+                reason,
+                createdAt: new Date().toLocaleDateString('zh-CN')
+            };
+
+            extensions.unshift(newItem);
+            saveExtensions();
+            extForm.reset();
+            extForm.classList.add('hidden');
+            renderExtensions();
+
+            openInstantPop('延期申请已生成', formatExtensionCopyText(newItem));
+        });
+
+        function deleteExtension(id) {
+            extensions = extensions.filter(item => item.id !== id);
+            saveExtensions();
+            renderExtensions();
+            showToast('已删除该条延期申请');
+        }
+
+        function renderExtensions() {
+            const listEl = document.getElementById('extension-list');
+            if (!listEl) return;
+
+            if (extensions.length === 0) {
+                listEl.innerHTML = '';
+                return;
+            }
+
+            listEl.innerHTML = extensions.map(item => `
+                <div class="p-2.5 rounded-lg bg-washiDark/45 border border-washiBorder/80 space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="font-medium text-kachi">
+                            ${ORIGINAL_EXPIRY_TEXT} → <span class="text-uguisu">${escapeHtml(item.targetDate)}</span>
+                            <span class="ml-1 text-[10px] text-kachi/45">提交于 ${escapeHtml(item.createdAt)}</span>
+                        </div>
+                        <button type="button" onclick="deleteExtension('${item.id}')" class="text-[11px] text-kachi/40 hover:text-shuiro shrink-0 cursor-pointer">
+                            删除
+                        </button>
+                    </div>
+                    <p class="text-kachi/75 break-words">${escapeHtml(item.reason)}</p>
+                    <div class="pt-0.5">
+                        <button type="button" onclick="copyExtensionById('${item.id}')" class="text-[11px] text-uguisu font-medium hover:underline cursor-pointer">
+                            复制申请内容
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openRedeemModal(index) {
+            const ticket = tickets[index];
+            if (!ticket || ticket.used) return;
+
+            document.getElementById('modal-ticket-index').value = index;
+            document.getElementById('modal-ticket-kanji').textContent = ticket.kanji;
+            document.getElementById('input-price').value = '';
+            document.getElementById('input-drink').value = '';
+            document.getElementById('input-note').value = '';
+
+            const modal = document.getElementById('redeem-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('input-price').focus();
+        }
+
+        function closeRedeemModal() {
+            const modal = document.getElementById('redeem-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // 提交核销：保存金额供复制凭条使用，但记录弹窗界面不展示金额
+        document.getElementById('redeem-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const index = parseInt(document.getElementById('modal-ticket-index').value, 10);
+            if (isNaN(index) || !tickets[index]) return;
+
+            const priceRaw = document.getElementById('input-price').value.trim();
+            const priceNum = parseFloat(priceRaw);
+            if (priceRaw === '' || isNaN(priceNum) || priceNum < 0) {
+                showToast('请先填写有效的饮品金额');
+                document.getElementById('input-price').focus();
+                return;
+            }
+
+            const drink = document.getElementById('input-drink').value.trim();
+            const note = document.getElementById('input-note').value.trim();
+
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            tickets[index].used = true;
+            tickets[index].price = priceNum.toFixed(2);
+            tickets[index].drink = drink;
+            tickets[index].note = note;
+            tickets[index].date = dateStr;
+
+            saveTickets();
+            closeRedeemModal();
+            renderTickets();
+
+            openInstantPop(`第「${tickets[index].kanji}」枚兑换凭条`, formatTicketCopyText(tickets[index]));
+        });
+
+        function undoRedeem(index) {
+            if (!tickets[index]) return;
+            tickets[index].used = false;
+            tickets[index].price = '';
+            tickets[index].drink = '';
+            tickets[index].note = '';
+            tickets[index].date = '';
+            saveTickets();
+            renderTickets();
+            showToast(`已撤回第「${tickets[index].kanji}」枚核销`);
+        }
+
+        // 兑换记录弹窗（界面不显示金额，仅显示文字与时间；点击复制按钮复制含金额的凭条）
+        function openSummaryModal() {
+            const content = document.getElementById('summary-content');
+            const usedTickets = tickets.filter(t => t.used);
+            const unusedCount = tickets.length - usedTickets.length;
+
+            let html = `
+                <div class="bg-washiLight border border-kinpaku/40 rounded-lg p-3.5 flex items-center justify-between">
+                    <div>
+                        <div class="text-kachi/60">礼券进度</div>
+                        <div class="text-sm font-semibold text-kachi mt-0.5">已核销 ${usedTickets.length} 枚 · 剩余 ${unusedCount} 枚</div>
+                    </div>
+                    <span class="text-[11px] text-uguisu tracking-wider">延期 ${extensions.length} 条</span>
+                </div>
+            `;
+
+            html += `<div class="space-y-2"><div class="font-semibold text-kachi/80">兑换券记录</div>`;
+            if (usedTickets.length === 0) {
+                html += `
+                    <div class="py-6 text-center text-kachi/50 border border-dashed border-kinpaku/40 rounded-lg">
+                        <p>暂无核销记录</p>
+                        <p class="text-[11px] mt-1">点击票券「使用此券」核销后会出现在这里</p>
+                    </div>
+                `;
+            } else {
+                usedTickets.forEach(t => {
+                    const realIndex = tickets.findIndex(item => item.id === t.id);
+                    html += `
+                        <div class="bg-washiLight/90 border border-washiBorder rounded-lg p-3 space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="px-1.5 py-0.5 bg-shuiro text-washiLight rounded text-[10px] font-bold shrink-0">第${t.kanji}枚</span>
+                                    <span class="font-semibold text-kachi truncate">${escapeHtml(t.drink || '液体燃料补给')}</span>
+                                </div>
+                                <span class="text-[10px] text-kachi/45 shrink-0">${escapeHtml(t.date)}</span>
+                            </div>
+                            ${t.note ? `<p class="text-kachi/75 leading-relaxed break-words pt-0.5">${escapeHtml(t.note)}</p>` : `<p class="text-kachi/40 italic">未填写额外文字</p>`}
+                            <div class="pt-1">
+                                <button type="button" onclick="copyTicketByIndex(${realIndex})" class="text-[11px] text-uguisu font-medium hover:underline cursor-pointer">
+                                    复制此券凭条（含金额）
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            html += `</div>`;
+
+            html += `<div class="space-y-2"><div class="font-semibold text-kachi/80">延期申请记录</div>`;
+            if (extensions.length === 0) {
+                html += `
+                    <div class="py-6 text-center text-kachi/50 border border-dashed border-kinpaku/40 rounded-lg">
+                        <p>暂无延期申请</p>
+                    </div>
+                `;
+            } else {
+                extensions.forEach(item => {
+                    html += `
+                        <div class="bg-washiLight/90 border border-washiBorder rounded-lg p-3 space-y-1">
+                            <div class="font-medium text-kachi">
+                                ${ORIGINAL_EXPIRY_TEXT} → <span class="text-uguisu">${escapeHtml(item.targetDate)}</span>
+                            </div>
+                            <p class="text-kachi/75 leading-relaxed break-words">${escapeHtml(item.reason)}</p>
+                            <div class="pt-1">
+                                <button type="button" onclick="copyExtensionById('${item.id}')" class="text-[11px] text-uguisu font-medium hover:underline cursor-pointer">
+                                    复制此申请
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            html += `</div>`;
+
+            content.innerHTML = html;
+            document.getElementById('copy-feedback').classList.add('hidden');
+
+            const modal = document.getElementById('summary-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSummaryModal() {
+            const modal = document.getElementById('summary-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('copy-records-btn').addEventListener('click', async function() {
+            const usedTickets = tickets.filter(t => t.used);
+            const lines = ['【饮品兑换券 · 全部凭条记录】', ''];
+
+            if (usedTickets.length > 0) {
+                lines.push('— 兑换券核销 —');
+                usedTickets.forEach(t => lines.push(formatTicketCopyText(t), ''));
+            }
+
+            if (extensions.length > 0) {
+                lines.push('— 延期申请 —');
+                extensions.forEach(item => lines.push(formatExtensionCopyText(item), ''));
+            }
+
+            if (usedTickets.length === 0 && extensions.length === 0) {
+                lines.push('暂无记录');
+            }
+
+            await copyText(lines.join('\n').trim(), '已复制全部凭条（含金额）');
+            document.getElementById('copy-feedback').classList.remove('hidden');
+        });
+
+        ['redeem-modal', 'summary-modal', 'instant-pop-modal'].forEach(id => {
+            document.getElementById(id).addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                    this.classList.remove('flex');
+                }
+            });
+        });
+
+        initTickets();
+        initExtensions();
+        renderTickets();
+        renderExtensions();
+    </script>
+</body>
+</html>
